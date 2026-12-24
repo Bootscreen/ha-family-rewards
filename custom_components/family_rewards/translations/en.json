@@ -1,0 +1,1 @@
+{"config": {"step": {"user": {"data": {"people": "People in display order"}}}, "error": {"invalid_people": "Select at least one registered person."}}, "options": {"step": {"init": {"data": {"people": "People in display order"}}}, "error": {"invalid_people": "Select at least one registered person."}}}
