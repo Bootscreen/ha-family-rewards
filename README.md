@@ -1,4 +1,4 @@
-# Family Rewards 0.2.0
+# Family Rewards 0.2.1
 
 Aufgaben, Punkte und Belohnungen für registrierte Home-Assistant-Personen.
 

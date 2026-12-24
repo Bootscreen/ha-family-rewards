@@ -5,12 +5,12 @@ const tabs=['Übersicht','Aufgaben','Belohnungen','Anfragen','Verlauf','Einstell
 class Rewards extends HTMLElement{
  constructor(){
   super();this.attachShadow({mode:'open'});this.tab=0
-  this.shadowRoot.onchange=e=>{
+  this.shadowRoot.addEventListener('change',e=>{
    if(e.target.name==='kids')e.target.form.elements.all_people.checked=false
    if(e.target.name==='all_people')for(const box of e.target.form.querySelectorAll('[name=kids]'))box.checked=e.target.checked
-  }
-  this.shadowRoot.onclick=e=>{let b=e.target.closest('button');if(b)this.click(b.dataset.a,b.dataset.id)}
-  this.shadowRoot.onsubmit=e=>{
+  })
+  this.shadowRoot.addEventListener('click',e=>{let b=e.target.closest('button');if(b)this.handleAction(b.dataset.a,b.dataset.id)})
+  this.shadowRoot.addEventListener('submit',e=>{
    e.preventDefault()
    let f=new FormData(e.target),p=Object.fromEntries(f)
    if(p.op==='settings'){
@@ -18,7 +18,7 @@ class Rewards extends HTMLElement{
    }else if(p.op==='filter'){this.filter=p;this.render();return}
    else{p.points=Number(p.points);if(p.op==='save'){p.all_people=f.has('all_people');p.kids=p.all_people?this.names:f.getAll('kids');p.shared=f.has('shared')}}
    this.run(p)
-  }
+  })
  }
  set hass(h){this.h=h;if(!this.d&&!this.busy)this.run()}
  connectedCallback(){this.timer=setInterval(()=>{if(this.h&&!this.edit&&[0,3].includes(this.tab))this.run()},10000)}
@@ -33,12 +33,12 @@ class Rewards extends HTMLElement{
   }catch(e){if(!this.d)this.shadowRoot.textContent=e.message;else if(p.op!=='read'){alert(e.message);this.edit=null;this.busy=false;return this.run()}}
   finally{this.busy=false}
  }
- click(a,id){
+ handleAction(a,id){
+  if(a==='menu'){this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));return}
   if(!a||this.busy)return
   this.edit=null
   if(a==='tab'){this.tab=+id;this.run()}
   else if(a==='edit')this.edit=id||'new'
-  else if(a==='menu'){this.dispatchEvent(new CustomEvent('hass-toggle-menu',{bubbles:true,composed:true}));return}
   else if(a!=='cancel'){if(confirm({delete:'Eintrag löschen?',undo:'Buchung rückgängig machen?',approve:'Anfrage genehmigen?',reject:'Anfrage ablehnen?'}[a]))this.run({op:a,id});return}
   this.render()
  }
