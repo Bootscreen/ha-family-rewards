@@ -32,3 +32,33 @@ assert status(d,now.date())['free']['a']==0
 run(op='approve',id=rid)
 assert status(d,now.date())['balance']['a']==0
 print("OK")
+
+# Rolling calendar days across a year boundary.
+d=initial()
+select_people(d,['a','b'])
+now=datetime(2026,12,31,23,59)
+spec=dict(op='save',kind='task',title='Intervall',points=2,kids=['a','b'],cycle='Alle X Tage',shared=False)
+def rejected(**kw):
+    try:
+        run(**kw)
+    except ValueError:
+        return
+    raise AssertionError(kw)
+for days in [None,0,-1,True,1.5,'2']:
+    rejected(**spec,days=days)
+run(**spec,days=2)
+task,=d['items']
+run(False,op='check',id=task,kid='a')
+now=datetime(2027,1,1)
+rejected(op='check',kid='a',id=task)
+run(False,op='check',id=task,kid='b')
+now=datetime(2027,1,2)
+assert set(status(d,now.date())['done'][task])=={'b'}
+run(False,op='check',id=task,kid='a')
+run(op='undo',id=d['log'][-1]['id'])
+assert set(status(d,now.date())['done'][task])=={'b'}
+run(**dict(spec,shared=True),days=2,id=task)
+rejected(op='check',kid='a',id=task)
+now=datetime(2027,1,3)
+run(False,op='check',id=task,kid='a')
+assert status(d,now.date())['balance']['a']==4

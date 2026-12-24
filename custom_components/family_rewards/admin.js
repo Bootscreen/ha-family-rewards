@@ -1,11 +1,18 @@
 {
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 const btn=(a,t,id='')=>'<button type="button" data-a="'+a+'" data-id="'+id+'">'+esc(t)+'</button>'
+const interval='Alle X Tage'
+const cycleText=i=>i.cycle===interval?(i.days===1?'Jeden Tag':'Alle '+i.days+' Tage'):i.cycle
 const tabs=['Übersicht','Aufgaben','Belohnungen','Anfragen','Verlauf','Einstellungen']
 class Rewards extends HTMLElement{
  constructor(){
   super();this.attachShadow({mode:'open'});this.tab=0
   this.shadowRoot.addEventListener('change',e=>{
+   if(e.target.name==='cycle'){
+    const days=e.target.form.elements.days
+    days.disabled=e.target.value!==interval
+    days.parentElement.style.display=days.disabled?'none':'inline-block'
+   }
    if(e.target.name==='kids')e.target.form.elements.all_people.checked=false
    if(e.target.name==='all_people')for(const box of e.target.form.querySelectorAll('[name=kids]'))box.checked=e.target.checked
   })
@@ -16,7 +23,7 @@ class Rewards extends HTMLElement{
    if(p.op==='settings'){
     p={op:'settings',kids:Object.fromEntries(this.names.map(k=>[k,f.get(k)])),phones:f.getAll('phones')}
    }else if(p.op==='filter'){this.filter=p;this.render();return}
-   else{p.points=Number(p.points);if(p.op==='save'){p.all_people=f.has('all_people');p.kids=p.all_people?this.names:f.getAll('kids');p.shared=f.has('shared')}}
+   else{p.points=Number(p.points);if(p.op==='save'){if(p.cycle===interval)p.days=Number(p.days);p.all_people=f.has('all_people');p.kids=p.all_people?this.names:f.getAll('kids');p.shared=f.has('shared')}}
    this.run(p)
   })
  }
@@ -56,11 +63,11 @@ class Rewards extends HTMLElement{
   }
   if(t===3||!t){
    html+=Object.entries(d.requests).reverse().filter(([id,r])=>t||r.state==='Offen').map(([id,r])=>row(name(r.kid)+' · '+esc(r.title)+' · '+r.points+' ★<br><small>'+esc(r.at.slice(0,16).replace('T',' '))+'</small>',r.state==='Offen'?btn('approve','Genehmigen',id)+btn('reject','Ablehnen',id):r.state)).join('')||'Keine Anfragen'
-   if(!t)html+='<h3>Aufgaben im aktuellen Zeitraum</h3>'+Object.entries(d.items).filter(([id,i])=>i.kind==='task').map(([id,i])=>row(esc(i.title)+' · '+i.cycle,i.kids.filter(k=>n.includes(k)).map(k=>name(k)+(d.done[id]?.[k]?' ✓':' –')).join(' · '))).join('')
+   if(!t)html+='<h3>Aufgaben im aktuellen Zeitraum</h3>'+Object.entries(d.items).filter(([id,i])=>i.kind==='task').map(([id,i])=>row(esc(i.title)+' · '+cycleText(i),i.kids.filter(k=>n.includes(k)).map(k=>name(k)+(d.done[id]?.[k]?' ✓':' –')).join(' · '))).join('')
   }
   if(t===1||t===2){
    let i=d.items[this.edit]||{title:'',points:1,kids:n,all_people:true,cycle:'Tag'}
-   html=this.edit?form('save',hidden('kind',kind)+hidden('id',this.edit==='new'?'':this.edit)+'Titel<input required maxlength=100 name=title value="'+esc(i.title)+'"> '+(t===1?'Punkte':'Kosten')+'<input required type=number min=1 max=100000 name=points value="'+i.points+'"><div>'+check('all_people','Alle (auch künftig hinzugefügte Personen)',i.all_people)+'<br>'+n.map(k=>check('kids',k,i.kids.includes(k))).join('')+'</div>'+(t===1?'<select name=cycle>'+options(['Tag','Woche','Einmal'],i.cycle)+'</select>'+check('shared','Nur einmal für alle zusammen',i.shared):hidden('cycle','Tag'))):btn('edit',t===1?'+ Aufgabe':'+ Belohnung')+Object.entries(d.items).filter(([id,x])=>x.kind===kind).map(([id,x])=>row(esc(x.title)+' · '+x.points+' ★<br><small>'+(x.all_people?'Alle':x.kids.map(name).join(', '))+(t===1?' · '+x.cycle+(x.shared?' · gemeinsam':''):'')+'</small>',btn('edit','Bearbeiten',id)+btn('delete','Löschen',id))).join('')
+   html=this.edit?form('save',hidden('kind',kind)+hidden('id',this.edit==='new'?'':this.edit)+'Titel<input required maxlength=100 name=title value="'+esc(i.title)+'"> '+(t===1?'Punkte':'Kosten')+'<input required type=number min=1 max=100000 name=points value="'+i.points+'"><div>'+check('all_people','Alle (auch künftig hinzugefügte Personen)',i.all_people)+'<br>'+n.map(k=>check('kids',k,i.kids.includes(k))).join('')+'</div>'+(t===1?'<select name=cycle>'+options(['Tag','Woche',interval,'Einmal'],i.cycle)+'</select><label style="display:'+(i.cycle===interval?'inline-block':'none')+'">Tage ab Erledigung <input type=number name=days min=1 step=1 required value="'+(i.days??2)+'" '+(i.cycle===interval?'':'disabled')+'></label>'+check('shared','Nur einmal für alle zusammen',i.shared):hidden('cycle','Tag'))):btn('edit',t===1?'+ Aufgabe':'+ Belohnung')+Object.entries(d.items).filter(([id,x])=>x.kind===kind).map(([id,x])=>row(esc(x.title)+' · '+x.points+' ★<br><small>'+(x.all_people?'Alle':x.kids.map(name).join(', '))+(t===1?' · '+cycleText(x)+(x.shared?' · gemeinsam':''):'')+'</small>',btn('edit','Bearbeiten',id)+btn('delete','Löschen',id))).join('')
   }
   if(t===4){
    let f=this.filter||{}

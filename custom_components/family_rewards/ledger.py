@@ -10,13 +10,18 @@ def initial():
 def period(item, day):
     return {"Tag":day.isoformat(),"Woche":day.strftime("%G-%V"),"Einmal":"once"}[item["cycle"]]
 
+def still_done(item, day, completed):
+    if item["cycle"] == "Alle X Tage":
+        return 0 <= (day - completed).days < item["days"]
+    return period(item, day) == period(item, completed)
+
 def status(d, day):
     balances=dict.fromkeys(d.get("archive",{}) | d["kids"],0)
     done={}
     for e in d["log"]:
         balances[e["kid"]]+=e["delta"]
         item=d["items"].get(e["item"])
-        if item and e["op"]=="check" and not e.get("void") and period(item,day)==period(item,day.fromisoformat(e["at"][:10])):
+        if item and e["op"]=="check" and not e.get("void") and still_done(item, day, day.fromisoformat(e["at"][:10])):
             done.setdefault(e["item"],{})[e["kid"]]=e["id"]
     free=balances.copy()
     for r in d["requests"].values():
@@ -41,9 +46,15 @@ def apply(d,p,now,user,admin):
         name=p["title"].strip()
         require(0<len(name)<=100 and type(p["points"]) is int and 0<p["points"]<=100000)
         require(p["kids"] and set(p["kids"])<=d["kids"].keys())
-        require(p["cycle"] in ("Tag","Woche","Einmal") and p["kind"] in ("task","reward"))
+        require(p["cycle"] in ("Tag","Woche","Einmal","Alle X Tage") and p["kind"] in ("task","reward"))
         require(not key or d["items"][key]["kind"]==p["kind"])
-        d["items"][key or uid()]=dict(title=name,points=p["points"],all_people=bool(p.get("all_people")),kids=list(d["kids"]) if p.get("all_people") else p["kids"],kind=p["kind"],cycle=p["cycle"],shared=bool(p["shared"]))
+        item=dict(title=name,points=p["points"],all_people=bool(p.get("all_people")),kids=list(d["kids"]) if p.get("all_people") else p["kids"],kind=p["kind"],cycle=p["cycle"],shared=bool(p["shared"]))
+        if p["cycle"] == "Alle X Tage":
+            days = p.get("days")
+            require(p["kind"] == "task" and type(days) is int and days >= 1,
+                    "Bitte eine positive ganze Anzahl an Tagen eingeben")
+            item["days"] = days
+        d["items"][key or uid()] = item
     elif op=="delete":
         del d["items"][key]
     elif op in ("check","request"):

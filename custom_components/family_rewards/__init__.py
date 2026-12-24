@@ -55,7 +55,7 @@ async def async_setup_entry(hass,entry):
     entry.async_on_unload(hass.bus.async_listen("state_changed",person_changed))
     url="/family_rewards_static/admin.js"
     await hass.http.async_register_static_paths([StaticPathConfig(url,str(Path(__file__).with_name("admin.js")),False)])
-    await panel_custom.async_register_panel(hass,frontend_url_path="punktekonto",webcomponent_name="family-rewards-admin",sidebar_title="Punktekonto",sidebar_icon="mdi:star-circle",module_url=url+"?v=021",require_admin=True)
+    await panel_custom.async_register_panel(hass,frontend_url_path="punktekonto",webcomponent_name="family-rewards-admin",sidebar_title="Punktekonto",sidebar_icon="mdi:star-circle",module_url=url+"?v=030",require_admin=True)
 
     def targets():
         return sorted(k for k in hass.services.async_services().get("notify",{}) if k.startswith("mobile_app_"))
